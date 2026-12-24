@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_student_math_regression",
+  "source_file": "studentdataanalysisfinal.sas",
+  "source_blob_sha": "9edbd0bc5142f15c78826eb5ca0f163121776337",
+  "source_commit": "0084700e8022f79ff995a0872a3079d6f5427aa1",
+  "notes": "Full regression pipeline (PROC IMPORT, DATA steps, GLMSELECT, GLM, REG, CORR) unmodified; student-mat.csv is not in the repo, so autoexec.sas writes a 90-row synthetic sample with the same 33 columns."
+}
