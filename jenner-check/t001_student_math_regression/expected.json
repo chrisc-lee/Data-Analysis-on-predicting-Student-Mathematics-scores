@@ -1,0 +1,21 @@
+{
+  "_captured_at": "2026-12-24T14:30:54.012165Z",
+  "_captured_run_id": "r_59901a431268418187c1c6262df8fa54",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set WORK.STUDENTFILE has 90 observations and 33 variables.",
+    "NOTE: The data set WORK.STUDENT1 has 90 observations and 55 variables.",
+    "NOTE: PROCEDURE GLMSELECT used",
+    "NOTE: PROCEDURE REG used",
+    "NOTE: PROCEDURE CORR used"
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

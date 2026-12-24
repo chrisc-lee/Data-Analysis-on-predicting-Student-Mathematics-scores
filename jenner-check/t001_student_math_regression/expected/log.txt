@@ -1,0 +1,180 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3          /* write a small sample of student-mat.csv so the script's own import and infile steps can read it */
+4          data _null_;
+5          file 'student-mat.csv';
+6          input;
+7          put _infile_;
+8          datalines4;
+100        ;;;;
+101        run;
+NOTE: Writing to file 'student-mat.csv' (/tmp/work/r_59901a431268418187c1c6262df8fa54/student-mat.csv)
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+102
+103        /*Import for the original raw data for use in model selection process*/
+104        proc import datafile= "student-mat.csv"
+105        			out=student
+106        			dbms=CSV
+107        			replace;
+108             		getnames=YES;
+109             		datarow=2;
+110        run;
+90 rows created in WORK.STUDENT from student-mat.csv.
+NOTE: WORK.STUDENT data set was successfully created.
+NOTE: PROCEDURE IMPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+111        /*Import of the data to change to encode dummy variables and use for regression analysis*/
+112        data studentfile;
+113        infile 'student-mat.csv' dlm="," firstobs=2;
+114        input school$ sex$ age address$ famsize$ Pstatus$ Medu Fedu Mjob$ Fjob$ reason$ guardian$ traveltime studytime failures schoolsup$ famsup$ paid$ activities$ nursery$ higher$ internet$ romantic$ famrel freetime goout Dalc Walc health absences G1$ G2$ G3;
+115        run;
+NOTE: Reading from file 'student-mat.csv' (student-mat.csv)
+
+NOTE: 90 records were read from the infile 'student-mat.csv'.
+NOTE: The data set WORK.STUDENTFILE has 90 observations and 33 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+116        data student1;
+117        set studentfile;
+118        /*Create dummy variables for mother's education, mother's job, has a romantic partner, goes out, and has free time*/
+119        if Medu = 0 then Medu_0 = 1;
+120            else Medu_0 = 0;
+121          if Medu = 1 then Medu_1 = 1;
+122            else Medu_1 = 0;
+123          if Medu = 2 then Medu_2 = 1;
+124            else Medu_2 = 0;
+125          if Medu = 3 then Medu_3 = 1;
+126            else Medu_3 = 0;
+127          if Medu = 4 then Medu_4 = 1;
+128            else Medu_4 = 0;
+129        if Mjob = '"at_home' then Mjob_at_home = 1;
+130            else Mjob_at_home = 0;
+131          if Mjob = '"health"' then Mjob_health = 1;
+132            else Mjob_health = 0;
+133          if Mjob = '"other"' then Mjob_other = 1;
+134            else Mjob_other = 0;
+135          if Mjob = '"service' then Mjob_services = 1;
+136            else Mjob_services = 0;
+137          if Mjob = '"teacher' then Mjob_teacher = 1;
+138            else Mjob_teacher = 0;
+139        if romantic = '"no"' then romantic_no = 1;
+140            else romantic_no = 0;
+141          if romantic = '"yes"' then romantic_yes = 1;
+142            else romantic_yes = 0;
+143        if goout = 1 then goout_1 = 1;
+144            else goout_1 = 0;
+145          if goout = 2 then goout_2 = 1;
+146            else goout_2 = 0;
+147          if goout = 3 then goout_3 = 1;
+148            else goout_3 = 0;
+149          if goout = 4 then goout_4 = 1;
+150            else goout_4 = 0;
+151          if goout = 5 then goout_5 = 1;
+152            else goout_5 = 0;
+153        if freetime = 1 then freetime_1 = 1;
+154            else freetime_1 = 0;
+155          if freetime = 2 then freetime_2 = 1;
+156            else freetime_2 = 0;
+157          if freetime = 3 then freetime_3 = 1;
+158            else freetime_3 = 0;
+159          if freetime = 4 then freetime_4 = 1;
+160            else freetime_4 = 0;
+161          if freetime = 5 then freetime_5 = 1;
+162            else freetime_5 = 0;
+163        /*Remove elements 136, 141, 169, 260, 300 because they were determined to be outliers*/
+164        if _n_ eq 136 then delete;
+165        if _n_ eq 141 then delete;
+166        if _n_ eq 169 then delete;
+167        if _n_ eq 260 then delete;
+168        if _n_ eq 300 then delete;
+169        run;
+
+NOTE: There were 90 observations read from the data set WORK.STUDENTFILE.
+NOTE: The data set WORK.STUDENT1 has 90 observations and 55 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+170        /*print out the raw data*/
+171        proc print data = student;
+172        run;
+
+NOTE: There were 90 observations read from the data set WORK.STUDENT.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.00 seconds
+      
+
+173        /*print out the data after removing outliers*/
+174        proc print data = student1;
+175        run;
+
+NOTE: There were 90 observations read from the data set WORK.STUDENT1.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+176        /*Utilized glmselect procedure to perform stepwise regression. Chose this method over using proc stepwise since this method would allow for a way to not have to manually encode all the dummy variables pre-model selection*/
+177        proc glmselect data=student;
+178        	class school sex age address famsize Pstatus Medu Fedu Mjob Fjob reason guardian traveltime studytime schoolsup famsup paid activities nursery higher internet romantic famrel freetime goout Dalc Walc health;
+179        	model G3 = school sex age address famsize Pstatus Medu Fedu Mjob Fjob reason guardian traveltime studytime failures schoolsup famsup paid activities nursery higher internet romantic famrel freetime goout Dalc Walc health absences / selection=stepwise(select=SL SLE=0.05 SLS=0.05);
+180        run;
+NOTE: PROCEDURE GLMSELECT used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+181        /*Checked enitre model*/
+182        proc glm data=student  plots=all;
+183        	class school sex age address famsize Pstatus Medu Fedu Mjob Fjob reason guardian traveltime studytime schoolsup famsup paid activities nursery higher internet romantic famrel freetime goout Dalc Walc health;
+184        	model G3 = school sex age address famsize Pstatus Medu Fedu Mjob Fjob reason guardian traveltime studytime failures schoolsup famsup paid activities nursery higher internet romantic famrel freetime goout Dalc Walc health absences;
+185        run;
+186        /*Checked resulting model suggested by glmselect stepwise regression procedure*/
+187        proc glm data=student  plots=all;
+NOTE: PROCEDURE GLM used (Total process time):
+      real time           0.15 seconds
+      cpu time            0.16 seconds
+      
+
+188        	class school sex age address famsize Pstatus Medu Fedu Mjob Fjob reason guardian traveltime studytime schoolsup famsup paid activities nursery higher internet romantic famrel freetime goout Dalc Walc health;
+189        	model G3 = Medu Mjob failures romantic freetime goout / solution p clm cli clparm alpha=0.05;
+190        run;
+191        /*Resulting selected model using reg procedore to perform analysis. Chose alpha = 0.05 for all analyses*/
+192        proc reg data=student1;
+NOTE: PROCEDURE GLM used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+193         	model G3 = Medu_1 Medu_2 Medu_3 Medu_4 Mjob_health Mjob_other Mjob_services Mjob_teacher failures romantic_yes freetime_2 freetime_3 freetime_4 freetime_5 goout_2 goout_3 goout_4 goout_5 / lackfit dw dwprob vif p clm cli clb alpha=0.05 r partial;
+194        run;
+195        /*Used corr procedure to check for multlicollinearity*/
+196        proc corr data=student1;
+NOTE: PROCEDURE REG used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+197        	var Medu_1 Medu_2 Medu_3 Medu_4 Mjob_health Mjob_other Mjob_services Mjob_teacher failures romantic_yes freetime_2 freetime_3 freetime_4 freetime_5 goout_2 goout_3 goout_4 goout_5;
+198        run;
+NOTE: PROCEDURE CORR used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.00 seconds
+      
+
+199
+200
